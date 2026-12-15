@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite, Text, Texture, TilingSprite }
 import { CHARS, EnemyType, H, W, isBoss } from '../sim/data';
 import { LEVELS, hazardZone } from '../sim/levels';
 import { Bullet, Enemy, Ev, GameState, Player, bossAttackBounds, bossVulnerable } from '../sim/sim';
-import { BOSS_SHEET, Frame, HEROES, Sheet, actionArt, beamTex, chunkTex, glowTex, loadArt, vignetteTex } from './art';
+import { BOSS_SHEET, Frame, HEROES, Sheet, bake, actionArt, beamTex, chunkTex, glowTex, loadArt, vignetteTex } from './art';
 import { THEME_LIGHT, buildScenery, drawTrainWindows, stageMotifs } from './scene';
 
 const screenY = (y: number, z: number) => y - 80 + z;
@@ -11,9 +11,9 @@ const FLOOR_SRC = 572 / 941; // Altura del piso dentro de las imágenes de fondo
 const PLAYER_TINT = [0xff5a4e, 0x4ea8ff, 0x7dff6a, 0xffd23f];
 const CHUNK = [0x7fd34a, 0x6b3fa0, 0xc0392b, 0x8d99ae, 0xffd23f];
 const RECORD_COLOR = 0xcfa4ff;
-const ENEMY_ROW: Partial<Record<EnemyType, number>> = { grunt: 0, rusher: 1, flyer: 2, shield: 3, lobber: 4, turret: 5, exploder: 6, heavy: 7 };
+const ENEMY_ROW: Partial<Record<EnemyType, number>> = { grunt: 0, rusher: 1, flyer: 2, shield: 3, lobber: 4, turret: 5, exploder: 6, fang: 8, iris: 9, heavy: 7 };
 /** Alto en pantalla de cada enemigo. */
-const ENEMY_H: Record<string, number> = { grunt: 88, rusher: 66, flyer: 60, shield: 92, lobber: 90, turret: 70, exploder: 62, heavy: 128, camion: 190, grua: 170, loco: 170, colmena: 340, gerenta: 170 };
+const ENEMY_H: Record<string, number> = { grunt: 88, rusher: 66, flyer: 60, shield: 92, lobber: 90, turret: 70, exploder: 62, fang: 76, iris: 66, heavy: 128, camion: 190, grua: 170, loco: 170, colmena: 340, gerenta: 170 };
 const OBJ = { crate: 0, barrel: 1, prisoner: 2, vehicle: 3, food: 4, caja: 5, metra: 6, escopeta: 7, cohete: 8, fuego: 9, laser: 10, bala: 11, jeringa: 12, misil: 13, harina: 14, orbe: 15, granada: 16 } as const;
 const OBJ_SIZE: Record<string, number> = { crate: 46, barrel: 56, prisoner: 62, vehicle: 92 };
 const FX = { spark: 1, dust: 3, fire: 4, heal: 5 };
@@ -27,7 +27,7 @@ interface ParticleOptions {
 interface Rig { c: Container; body: Sprite; veh: Sprite; tag: Text; char: number; k: number; gait: number; z: number; grounded: boolean; landing: number; special: number }
 
 export class Renderer {
-  app = new Application(); sheets: Record<string, Sheet> = {}; bgs: Texture[] = []; glow!: Texture; chunk!: Texture; beam!: Texture;
+  app = new Application(); sheets: Record<string, Sheet> = {}; bgs: Texture[] = []; ring!: Texture; glow!: Texture; chunk!: Texture; beam!: Texture;
   root = new Container(); world = new Container(); levelC = new Container(); shadows = new Graphics(); actC = new Container(); fxC = new Container(); addC = new Container(); textC = new Container();
   markers = new Graphics(); hazards = new Graphics(); atmosphere = new Graphics();
   private backdrop?: TilingSprite;
@@ -50,6 +50,14 @@ export class Renderer {
     await this.app.init({ width: W, height: H, background: 0x05030f, antialias: false, resolution: Math.min(window.devicePixelRatio || 1, this.mobile ? 1.5 : 2), autoDensity: true, powerPreference: 'high-performance' });
     host.prepend(this.app.canvas);
     const art = await loadArt(); this.sheets = art.sheets; this.bgs = art.bgs;
+    this.ring = bake(128, 128, c => {
+      c.strokeStyle = 'white'; c.lineWidth = 3;
+      c.beginPath(); c.arc(64, 64, 60, 0, Math.PI * 2); c.stroke();
+      c.lineWidth = 6;
+      for (let i = 0; i < 6; i++) {
+        c.beginPath(); c.arc(64,64,52,i*Math.PI/3,i*Math.PI/3+.55); c.stroke();
+      }
+    });
     this.glow = glowTex(); this.chunk = chunkTex(); this.beam = beamTex();
     this.animation = actionArt(); this.motifs = stageMotifs();
     this.actC.sortableChildren = true;
@@ -163,6 +171,8 @@ export class Renderer {
     }
     const row = ENEMY_ROW[e.type]! * 6, sh = this.sheets.enemigos;
     if (e.flash > 1 || e.stun > 0) return sh[row + 4]!;
+    if (e.type === 'fang' && e.st) return sh[row + (e.st > 22 ? 2 : 3)]!;
+    if (e.type === 'iris' && e.st) return sh[row + 2]!;
     const shotUntil = this.enemyShotUntil.get(e.id);
     if (shotUntil !== undefined && shotUntil > this.t) return sh[row + 3]!;
     if (e.type === 'rusher' && !e.ground && Math.abs(e.vx) > 2) return sh[row + 3]!;
@@ -260,6 +270,27 @@ export class Renderer {
     }
     for (const e of s.enemies) if (visible(e.x) && e.hp > 0) {
       const y = screenY(e.y, e.z), h = ENEMY_H[e.type];
+      if (e.type === 'fang' && e.st > 22) {
+        const end = e.x + e.face * 242;
+        g.moveTo(e.x,y).lineTo(end,y).stroke({width: 8, color: 0xff6444, alpha: .38});
+        for (let i = 1; i <= 6; i++) {
+          const x = e.x + e.face * 40 * i;
+          g.moveTo(x-e.face*8,y-7).lineTo(x,y).lineTo(x-e.face*8,y+7)
+            .stroke({width: 3, color: i*6 <= 59-e.st ? 0xffef90 : 0xff7954});
+        }
+      } else if (e.type === 'fang' && e.st && !this.lowFx && !this.reducedMotion) {
+        for (let i = 0; i < 3; i++) {
+          const x = e.x - e.face * 26, row = y - 10 - i*12;
+          g.moveTo(x,row).lineTo(x-e.face*(i===1 ? 74 : 46),row)
+            .stroke({width: 3,color: 0xffab52,alpha:.7});
+        }
+      } else if (e.type === 'iris' && e.st) {
+        for (const angle of [e.n-.22,e.n,e.n+.22]) {
+          g.moveTo(e.x,y-24).lineTo(e.x+Math.cos(angle)*230,y-24+Math.sin(angle)*230)
+            .stroke({width: 2,color: 0x80fff8,alpha: .62});
+        }
+        g.circle(e.x,y-24,8+e.st*.65).stroke({width:3,color:0x99ffff});
+      }
       if (!isBoss(e.type) && e.hp < e.maxHp) {
         const w = e.type === 'heavy' ? 50 : 34;
         g.roundRect(e.x - w / 2 - 1, y - h - 8, w + 2, 5, 1).fill({ color: 0x080c1c, alpha: .85 });
@@ -536,7 +567,12 @@ export class Renderer {
       if (p) p.s.rotation = angle;
     }
   }
+  private ripple(x: number, y: number, color: number, radius: number, delay = 0) {
+    if (this.lowFx || this.reducedMotion) return;
+    this.spawn(x, y, color, { tex: this.ring, size: .22, life: 14, grow: radius / 840, v: 0, add: true, delay });
+  }
   private boom(x: number, y: number, r: number, delay = 0) {
+    this.ripple(x, y, 0xffb765, r, delay);
     const color = 0xffad5f;
     this.animated('blast', x, y, r * 2, 24, color, 1, delay);
     this.spawn(x, y, color, { tex: this.glow, size: r / 44, life: 11, v: 0, add: true, delay });
@@ -627,7 +663,11 @@ export class Renderer {
         this.sparks(e.x, e.y - 17, 6, color, 7, p ? Math.atan2(-p.dashZ, -p.dashX) : Math.PI);
         break;
       }
+      case 'focus': case 'snarl':
+        this.ripple(e.x, e.y, e.k === 'focus' ? 0x75ffff : 0xff823b, 45);
+        break;
       case 'parry':
+        this.ripple(e.x, e.y, 0x7fe8ff, 90);
         this.animated('impact', e.x, e.y, 92, 12, 0xa9eeff);
         this.sparks(e.x, e.y, 10, 0x7fe8ff, 8);
         this.floatText(e.x - s.camX, e.y, '¡DEVUELTA!', 0x7fe8ff, 18);

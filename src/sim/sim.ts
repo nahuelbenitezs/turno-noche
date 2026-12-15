@@ -687,17 +687,52 @@ function stepEnemy(s: GameState, e: Enemy, lv: Level) {
   const tgt = nearest(s, e);
   shotZ = e.z;
   const boss = isBoss(e.type);
+  if (e.stun > 0 && (e.type === 'fang' || e.type === 'iris') && e.st) {
+    e.st = 0; e.cd = 60; e.vx = e.vy = 0;
+  }
   if (e.stun > 0) { e.stun--; if (!boss) { e.vx *= .8; if (!d.fly) e.vy = Math.min(e.vy + GRAV, MAXFALL); moveBody(e, lv); if (e.y > H + 100) e.hp = 0; } return; }
   const offscreen = e.x > s.camX + W - 12 || e.x < s.camX + 12;
   if (tgt) {
     const dx = tgt.x - e.x, dist = Math.abs(dx); const aim = Math.atan2(tgt.y - 30 - (e.y - e.h * .6), dx);
-    if (!boss && (e.type !== 'exploder' || e.st === 0)) e.face = dx >= 0 ? 1 : -1;
+    // Al avisar, queda fijado el carril y la dirección para permitir esquivar.
+    const locked = (e.type === 'fang' || e.type === 'iris') && e.st > 0;
+    if (!locked && !boss && (e.type !== 'exploder' || e.st === 0)) e.face = dx >= 0 ? 1 : -1;
     if (e.cd > 0) e.cd--;
-    if (!boss && e.type !== 'turret') { e.z += Math.max(-1.3, Math.min(1.3, tgt.z - e.z)); shotZ = e.z; }
+    if (!locked && !boss && e.type !== 'turret') { e.z += Math.max(-1.3, Math.min(1.3, tgt.z - e.z)); shotZ = e.z; }
     const walk = (v: number) => { const want = e.face * v; e.vx += (want - e.vx) * .2; const ax = e.x + e.face * (e.w / 2 + 6); if (e.ground && surfaceAt(lv, ax, e.y - 2) === null && !offscreen) e.vx = 0; };
     // Nadie se queda esperando fuera de cámara: entra sí o sí.
+    if (locked && offscreen) { e.st = 0; e.cd = 50; e.vx = 0; }
     if (offscreen && !d.fly && !boss) { e.face = e.x > s.camX + W / 2 ? -1 : 1; e.vx += (e.face * 2.6 - e.vx) * .2; }
     else switch (e.type) {
+      case 'fang':
+        if (e.st > 0) {
+          e.vx = e.st > 22 ? 0 : e.face * 11;
+          if (e.st === 22) emit(s, 'bark', e.x, e.y);
+          if (--e.st === 0) e.cd = 80;
+        } else if (e.ground && !e.cd && dist < 245) {
+          e.st = 58; e.vx = 0;
+          emit(s, 'snarl', e.x, e.y - 30);
+        } else if (e.cd > 50 && e.cd <= 80) e.vx *= .76;
+        else walk(2.35);
+        break;
+      case 'iris':
+        if (e.st > 0) {
+          e.vx = e.vy = 0;
+          if (--e.st === 0) {
+            for (const offset of [-.22, 0, .22]) eshot(s, e.x, e.y - 24, e.n + offset, 4.3, 8);
+            emit(s, 'eshot', e.x, e.y - 24);
+            e.cd = 112;
+          }
+        } else {
+          e.vx = offscreen ? (e.x < s.camX + 12 ? 3 : -3) : e.face * Math.max(-1.6, Math.min(3, (dist - 240) * .04));
+          e.vy = (tgt.y - 100 + Math.sin(e.t * .06) * 24 - e.y) * .06;
+          if (!offscreen && !e.cd && dist < 510) {
+            e.n = Math.atan2(tgt.y - 30 - (e.y - 24), dx);
+            e.st = 44;
+            emit(s, 'focus', e.x, e.y - 24);
+          }
+        }
+        break;
       case 'grunt': if (dist > 260 || offscreen) walk(1.6); else e.vx *= .8; if (e.cd === 0 && dist < 620 && !offscreen) { e.n++; e.cd = e.n % 3 ? 16 : 90; eshot(s, e.x + e.face * 18, e.y - 32, aim, 4.6); emit(s, 'eshot', e.x, e.y - 32); } break;
       case 'rusher': if (e.ground && e.cd === 0 && dist < 170 && Math.abs(tgt.y - e.y) < 100) { e.vy = -8; e.vx = e.face * 8; e.cd = 70; emit(s, 'bark', e.x, e.y); } else if (e.ground) walk(3.6); break;
       case 'flyer': { const ty = tgt.y - 110 + Math.sin(e.t * .05) * 30; e.vx += (Math.sign(dx + Math.sin(e.t * .025) * 150) * 2.6 - e.vx) * .05; e.vy = (ty - e.y) * .04; if (e.cd === 0 && dist < 80 && !offscreen) { e.cd = 90; eshot(s, e.x, e.y + 4, Math.PI / 2, 2, 14, 'granada', .22); emit(s, 'eshot', e.x, e.y); } break; }

@@ -105,3 +105,39 @@ describe('objetivos opcionales y repetición', () => {
     expect(s).toMatchObject({ phase: 'clear', levelIdx: 3 });
   });
 });
+
+describe('monstruos del turno', () => {
+  it('Colmillo mantiene el carril aunque el jugador se aparte', () => {
+    const s = start(), e = target(s, 'fang');
+    e.cd = 0; s.enemies.push(e);
+    const tick = () => step(s, [0, null, null, null]);
+    tick();
+    expect(e.st).toBe(58);
+    const lane = e.z, x = e.x;
+    s.players[0].z = lane > 60 ? 10 : 110;
+    for (let i = 0; i < 36; i++) tick();
+    expect(e.x).toBe(x);
+    tick();
+    expect(e.z).toBe(lane);
+    expect(e.vx).toBe(-11);
+  });
+
+  it('Mal de Ojo avisa antes de disparar y el aturdimiento cancela el ataque', () => {
+    const s = start(), e = target(s, 'iris');
+    e.cd = 0; e.y = 350; s.enemies.push(e);
+    const tick = () => step(s, [0, null, null, null]);
+    tick();
+    expect(e.st).toBe(44);
+    e.stun = 1; tick();
+    expect(e.st).toBe(0);
+    expect(s.bullets).toHaveLength(0);
+    e.cd = 0; tick();
+    const angle = e.n;
+    s.players[0].x += 70;
+    for (let i = 0; i < 43; i++) tick();
+    expect(s.bullets).toHaveLength(0);
+    tick();
+    expect(s.bullets).toHaveLength(3);
+    expect(s.bullets[1].vx).toBeCloseTo(Math.cos(angle)*4.3);
+  });
+});

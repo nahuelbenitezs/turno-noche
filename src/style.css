@@ -765,3 +765,59 @@ h3, p { margin: 0; }
   animation: none !important;
   transition: none !important;
 }
+
+.story-shot {
+  position: absolute;
+  right: 35px;
+  top: 112px;
+  width: 240px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 0 #080c2055) drop-shadow(0 0 21px #528cda55);
+}
+.story .briefing h2 { max-width: 650px; }
+.abduction { animation: lift-sun 3.2s cubic-bezier(.45,0,.2,1) both; }
+.cargo { animation: cable 3.6s ease-in-out infinite alternate; transform-origin: 120px 0; }
+.express { animation: rail 1s cubic-bezier(.23,1,.32,1) both; }
+.signal { transform-origin: 120px 69px; animation: transmit 1.8s linear infinite; }
+@keyframes lift-sun {
+  from { transform: translateY(41px); }
+  to { transform: translateY(-66px) scale(.48); transform-origin: 120px 128px; opacity: .1; }
+}
+@keyframes cable { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes rail { from { transform: translateX(-190px); opacity: .1; } }
+@keyframes transmit { from { transform: scale(.28); opacity: 1; } to { transform: scale(1.45); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .story-shot * { animation: none !important; }
+}
+.reduced-motion .story-shot * { animation: none !important; }
+
+.dawn {
+  overflow: hidden;
+  background: linear-gradient(#243355, #ac5961 47%, #ffad69 84%, #fdd486);
+}
+.dawn::before, .dawn::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.dawn::before {
+  width: 104px;
+  height: 104px;
+  right: 107px;
+  top: 46px;
+  border-radius: 50%;
+  background: #fff5a2;
+  box-shadow: 0 0 0 9px #ffce5e55, 0 0 65px 28px #ffb05b88;
+}
+.sunrise::before { animation: daybreak 3.8s cubic-bezier(.23,1,.32,1) both; }
+@keyframes daybreak { from { transform: translateY(430px); opacity: .45; } }
+.dawn::after {
+  inset: auto 0 0;
+  height: 128px;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 9px,#192139 9px 23px),
+    repeating-linear-gradient(0deg,#192139 0 16px,#fcb775 16px 21px);
+  clip-path: polygon(0 0,8% 0,8% 46%,13% 46%,13% 28%,22% 28%,22% 62%,30% 62%,30% 49%,36% 49%,36% 80%,54% 80%,54% 56%,65% 56%,65% 70%,74% 70%,74% 41%,82% 41%,82% 12%,88% 12%,88% 54%,94% 54%,94% 23%,100% 23%,100% 100%,0 100%);
+}
+.dawn .screen-head, .dawn .note, .dawn .total-score { text-shadow: 0 3px 0 #251a31, 0 0 12px #251a31; }

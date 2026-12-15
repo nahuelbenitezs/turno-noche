@@ -104,7 +104,7 @@ const wave = (label: string, ...foes: WaveEnemy[]) => ({ label, foes });
 function barrio() {
   return new Route()
     .section('Panadería de guardia', 1040)
-    .crate(355, 38).enemy(560, 'grunt', 36).enemy(775, 'rusher', 96)
+    .crate(355, 38).enemy(560, 'grunt', 36).enemy(775, 'fang', 96)
     .danger(635, 142, 25, 'steam', 'Vapor de los hornos', 46)
     .supply(692, 109, 'food').rescue(920, 106, 'metra')
     .section('Callejón del reparto', 970)
@@ -119,7 +119,7 @@ function barrio() {
     ])
     .crate(225, 37).rescue(495, 107, 'food').barrel(650, 38)
     .section('Salida al puerto', 820)
-    .enemy(245, 'lobber', 94).enemy(420, 'rusher', 26).enemy(615, 'shield', 85)
+    .enemy(245, 'lobber', 94).enemy(420, 'fang', 26).enemy(615, 'shield', 85)
     .danger(292, 169, 30, 'steam', 'Última purga de la caldera', 185, true)
     .vehicle(465, 100).rescue(660, 15, 'metra')
     .boss('camion', 'Dársena de recolección')
@@ -139,7 +139,7 @@ function puerto() {
     ])
     .barrel(492, 70).barrel(570, 70).supply(800, 19, 'food')
     .section('La playa de maniobras', 880)
-    .enemy(72, 'turret', 29, 350).enemy(390, 'heavy', 81).enemy(660, 'flyer', 20, 210)
+    .enemy(72, 'turret', 29, 350).enemy(390, 'heavy', 81).enemy(660, 'iris', 20, 210)
     .danger(252, 220, 26, 'electric', 'Baterías en cortocircuito', 102, true)
     .rescue(470, 107, 'cohete').crate(734, 34)
     .section('Andén de izaje', 960)
@@ -159,7 +159,7 @@ function tren() {
     .crate(360, 42).enemy(560, 'grunt', 105).rescue(678, 22, 'metra')
     .section('Techo del primer coche', 800)
     .danger(40, 190, 30, 'obstacle', 'Puente bajo: ¡saltá!', 155)
-    .supply(115, 109, 'food').enemy(272, 'flyer', 106, 218).enemy(492, 'rusher', 36).enemy(656, 'grunt', 89)
+    .supply(115, 109, 'food').enemy(272, 'iris', 106, 218).enemy(492, 'fang', 36).enemy(656, 'grunt', 89)
     .section('Vagón blindado', 1110)
     .arena(30, 'El vagón entró en emergencia', [
       wave('Subieron por el enganche', left('rusher', 26), left('rusher', 108), right('flyer', 65, 200)),
@@ -171,7 +171,7 @@ function tren() {
     .enemy(238, 'flyer', 17, 210).enemy(466, 'exploder', 94).enemy(606, 'lobber', 56)
     .supply(510, 106, 'food').barrel(546, 72)
     .section('Acople de la locomotora', 800)
-    .enemy(144, 'rusher', 26).enemy(310, 'shield', 92).enemy(574, 'flyer', 48, 217)
+    .enemy(144, 'fang', 26).enemy(310, 'shield', 92).enemy(574, 'iris', 48, 217)
     .danger(287, 178, 23, 'steam', 'Purga de la locomotora', 122)
     .rescue(586, 108, 'laser')
     .boss('loco', 'Cabina sin maquinista')
@@ -218,12 +218,12 @@ function nave() {
     ])
     .barrel(401, 83).barrel(485, 83).rescue(728, 18, 'cohete')
     .section('Pasillo de desvinculación', 930)
-    .enemy(120, 'heavy', 91).enemy(333, 'exploder', 31).enemy(490, 'turret', 32, 303).enemy(685, 'flyer', 100, 178)
+    .enemy(120, 'heavy', 91).enemy(333, 'exploder', 31).enemy(490, 'turret', 32, 303).enemy(685, 'iris', 100, 178)
     .danger(261, 272, 27, 'laser', 'Láser de desvinculación', 131, true)
     .crate(610, 103).supply(785, 106, 'fuego')
     .section('Antesala de Gerencia', 1080)
     .arena(24, 'Reunión obligatoria', [
-      wave('Recepción doble', right('rusher', 29), right('rusher', 108), left('flyer', 62, 222)),
+      wave('Recepción doble', right('rusher', 29), right('fang', 108), left('iris', 62, 222)),
       wave('El directorio toma posición', left('heavy', 26), right('shield', 88), right('lobber', 106)),
       wave('Cierre del turno', right('heavy', 64), left('exploder', 28), right('exploder', 108), left('turret', 108, 272)),
     ])

@@ -86,7 +86,7 @@ function frame(now: number) {
   renderUi(); updateNetwork(); requestAnimationFrame(frame);
 }
 const P_COL = ['#ff6656', '#55b7ff', '#53e0b9', '#ffdb69'];
-const FOE: Record<string, string> = { grunt: 'Cadete', rusher: 'Mordedor', flyer: 'Dron', shield: 'Escudero', lobber: 'Tirador', turret: 'Torreta', exploder: 'Petardo', heavy: 'Supervisor' };
+const FOE: Record<string, string> = { grunt: 'Cadete', rusher: 'Mordedor', flyer: 'Dron', shield: 'Escudero', lobber: 'Tirador', turret: 'Torreta', exploder: 'Petardo', heavy: 'Supervisor', fang: 'Colmillo', iris: 'Mal de Ojo' };
 let hudBuilt = false;
 function buildHud() {
   hudBuilt = true;

@@ -31,7 +31,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
 };
 export const PICKUP_WEAPONS: WeaponId[] = ['metra', 'escopeta', 'cohete', 'fuego', 'laser'];
 
-export type EnemyType = 'grunt' | 'rusher' | 'flyer' | 'shield' | 'lobber' | 'turret' | 'exploder' | 'heavy' | BossType;
+export type EnemyType = 'grunt' | 'rusher' | 'flyer' | 'shield' | 'lobber' | 'turret' | 'exploder' | 'heavy' | 'fang' | 'iris' | BossType;
 export type BossType = 'camion' | 'grua' | 'loco' | 'colmena' | 'gerenta';
 export const ENEMIES: Record<EnemyType, { hp: number; w: number; h: number; score: number; fly?: boolean; name?: string; contact: number }> = {
   grunt: { hp: 24, w: 30, h: 50, score: 100, contact: 6 },
@@ -41,6 +41,8 @@ export const ENEMIES: Record<EnemyType, { hp: number; w: number; h: number; scor
   lobber: { hp: 28, w: 34, h: 46, score: 150, contact: 6 },
   turret: { hp: 50, w: 40, h: 40, score: 200, fly: true, contact: 0 },
   exploder: { hp: 12, w: 28, h: 34, score: 140, contact: 0 },
+  fang: { hp: 38, w: 48, h: 44, score: 260, contact: 13 },
+  iris: { hp: 28, w: 42, h: 40, score: 240, fly: true, contact: 5 },
   heavy: { hp: 130, w: 60, h: 80, score: 500, contact: 14 },
   camion: { hp: 900, w: 180, h: 110, score: 5000, name: 'Camión Basurero Poseído', contact: 16 },
   grua: { hp: 1100, w: 140, h: 80, score: 6000, fly: true, name: 'La Grúa Madre', contact: 16 },

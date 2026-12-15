@@ -1,3 +1,4 @@
+import { vignette } from './vignette';
 import { CHARS, ENDING, ENEMIES, STORY } from './sim/data';
 import type { StoryLine } from './sim/data';
 import { LEVELS } from './sim/levels';
@@ -253,6 +254,7 @@ export function screenHtml(c: UiContext): string {
     if (!line) return '';
     return `<section class="screen story" style="${scene(s.levelIdx)}">
       ${route(s.levelIdx)}
+      ${vignette(s.levelIdx, s.line)}
       <header class="briefing">
         <p class="chapter">${number(s.levelIdx)} / ${LEVELS.length} · Misión</p>
         <h2>${esc(lv.name)}</h2>
@@ -286,7 +288,7 @@ export function screenHtml(c: UiContext): string {
   }
   if (s.phase === 'ending') {
     const line = ENDING[s.line];
-    return panel('dawn', line
+    return panel(s.line === 0 ? 'dawn sunrise' : 'dawn', line
       ? `${heading('Al fin salió el sol.')}${dialogue(c, line, ENDING.length, 'Seguir →')}`
       : `${route(LEVELS.length - 1, true)}${heading('Fin del turno')}
         <p class="bignum">${points(s.score)} <small>PTS FINALES</small></p>

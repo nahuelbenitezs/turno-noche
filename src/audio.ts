@@ -269,6 +269,8 @@ export class Audio2 {
         break;
       case 'eshot': tone(746, .105, 'sawtooth', .034, .53); break;
       case 'empty': tone(172, .08, 'triangle', .14, .52); noise(.052, .07, 2700); break;
+      case 'snarl': tone(86, .43, 'sawtooth', .065, 1.65); noise(.24, .04, 560); break;
+      case 'focus': tone(340, .6, 'sine', .055, 2.2); break;
       case 'bark': tone(168, .13, 'sawtooth', .12, .68); noise(.096, .085, 1130); break;
       case 'crate': noise(.17, .22, 2710); tone(139, .108, 'triangle', .11, .61); break;
       case 'hit': tone(239, .04, 'triangle', .045, .6); break;
