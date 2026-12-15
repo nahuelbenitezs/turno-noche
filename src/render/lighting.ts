@@ -114,7 +114,7 @@ export class NightLighting {
         0,0,0,1,0,
       ];
       background.filterArea = this.viewport;
-      background.filters = low ? null : [this.grade];
+      background.filters = low ? [] : [this.grade];
       this.front.visible = !low;
     }
     // Pixi aplica worldTransform a filterArea. Compensar el desplazamiento
