@@ -19,7 +19,7 @@ const r = new Renderer(), audio = new Audio2(), inp = new Inputs();
 let session: HostSession | null = null, roomCode = '', closeNet: (() => void) | null = null, guestLink: Link | null = null, guestSlot = -1, lastSnapT = 0, netDown = false;
 let netAttempt = 0, connecting = false, best = 0, uiKey = '', pending: Ev[] = [], clickBits = 0, clickTo = '';
 const medals = LEVELS.map(() => 0);
-const botOn = q.has('bot'), portraits: string[] = [];
+const botOn = q.has('bot'), portraits = Array.from({length:6}, (_,i) => import.meta.env.BASE_URL + 'arte/retrato' + i + '.webp');
 const touchDevice = q.has('touch') || matchMedia('(pointer:coarse)').matches;
 const preference = (key: string, fallback: boolean) => { try { const value = localStorage.getItem(key); return value === null ? fallback : value === '1'; } catch { return fallback; } };
 r.reducedMotion = preference('tn-motion', matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -285,14 +285,8 @@ addEventListener('pointerdown', () => { ui.classList.remove('pad-navigation'); a
 addEventListener('blur', () => { inp.reset(); if (mode === 'local' && s.phase === 'play' && !botOn) paused = true; });
 addEventListener('pagehide', () => { saveBest(); cleanupNet(); clearInterval(backgroundTimer); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-async function makePortraits() {
-  for (let i = 0; i < 4; i++) {
-    const f = r.portrait(i), fr = f.tex.frame, cv = document.createElement('canvas'); cv.width = cv.height = 192; const c = cv.getContext('2d')!;
-    c.drawImage(f.tex.source.resource as CanvasImageSource, fr.x, fr.y, fr.width, fr.height, 0, 0, 192, 192); portraits[i] = cv.toDataURL();
-  }
-}
 try {
-  await r.init(stage); await makePortraits(); setupTouch(touch, inp); $('#loading').remove();
+  await r.init(stage); setupTouch(touch, inp); $('#loading').remove();
   if (q.get('start') === 'local' || botOn) mode = 'local';
   if (q.has('room')) { menuView = 'join'; renderUi(); const code = document.querySelector<HTMLInputElement>('#code'); if (code) code.value = normalizeCode(q.get('room')!); }
   requestAnimationFrame(t => { last = t; frame(t); });

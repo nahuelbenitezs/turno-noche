@@ -223,9 +223,8 @@ function selection(c: UiContext) {
 
 function dialogue(c: UiContext, line: StoryLine, total: number, next: string) {
   const char = CHARS.findIndex(ch => ch.name === line.who);
-  const portrait = char < 0
-    ? '<div class="speaker-mark" aria-hidden="true">✦</div>'
-    : `<img src="${c.portraits[char] ?? ''}" alt="" width="84" height="84">`;
+  const speaker = char >= 0 ? char : line.who === 'La Gerenta' ? 4 : 5;
+  const portrait = '<img src="' + c.portraits[speaker] + '" alt="" width="84" height="84">';
   const steps = Array.from({ length: total }, (_, i) => `<i class="${i === c.s.line ? 'current' : ''}"></i>`).join('');
   return `<div class="bubble">
     ${portrait}
@@ -254,7 +253,7 @@ export function screenHtml(c: UiContext): string {
     if (!line) return '';
     return `<section class="screen story" style="${scene(s.levelIdx)}">
       ${route(s.levelIdx)}
-      ${vignette(s.levelIdx, s.line)}
+      ${vignette(s.levelIdx, asset('relato' + s.levelIdx), c.lowFx)}
       <header class="briefing">
         <p class="chapter">${number(s.levelIdx)} / ${LEVELS.length} · Misión</p>
         <h2>${esc(lv.name)}</h2>
@@ -288,12 +287,12 @@ export function screenHtml(c: UiContext): string {
   }
   if (s.phase === 'ending') {
     const line = ENDING[s.line];
-    return panel(s.line === 0 ? 'dawn sunrise' : 'dawn', line
+    return panel(line ? 'dawn' : 'dawn credits', vignette(5, asset('relato5'), c.lowFx) + (line
       ? `${heading('Al fin salió el sol.')}${dialogue(c, line, ENDING.length, 'Seguir →')}`
       : `${route(LEVELS.length - 1, true)}${heading('Fin del turno')}
         <p class="bignum">${points(s.score)} <small>PTS FINALES</small></p>
         ${campaignTally(s)}<p class="note">Un juego de Nahuel Benítez.</p>
-        ${button('next', 'Otra noche más →', true)}`);
+        ${button('next', 'Otra noche más →', true)}`));
   }
   return `<div class="play-tools">
     <span id="net-status"></span>

@@ -71,8 +71,6 @@ export class Renderer {
     this.root.addChild(this.world, this.atmosphere, vig, this.flash, this.textC);
     this.app.stage.addChild(this.root);
   }
-  /** Primer cuadro de cada personaje, para las cartas. */
-  portrait(i: number) { return this.sheets[HEROES[i]][0]!; }
   private drawLevel(idx: number) {
     this.levelDrawn = idx; const lv = LEVELS[idx], tex = this.bgs[lv.theme];
     this.windows.removeFromParent();

@@ -112,3 +112,7 @@ Key art for the game, 16:9: the four night-shift workers charging forward throug
 ## Bestias y detonación
 
 GPT Image, dos hojas transparentes 3 × 2 para el combate. Bestias presenta un bulldog alienígena escarlata con colmillos de marfil y púas doradas, y un cíclope violeta alado con iris turquesa. Ambos miran hacia la derecha. Detonación recorre seis etapas desde la chispa inicial hasta las brasas. Las hojas se exportan a WebP con celdas de 192 px.
+
+## Cinemáticas y retratos
+
+Seis fondos de relato con GPT Image, organizados en dos columnas y tres filas. Barrio y abducción del sol, grúa en el puerto, tren elevado, antena en tormenta, nave con el sol cautivo y amanecer en la rambla. El lado izquierdo queda oscuro para la lectura. Los seis retratos se generaron tomando como referencia los primeros cuadros de los cuatro protagonistas y de la Gerenta. Un televisor con el sol representa a la narración.
