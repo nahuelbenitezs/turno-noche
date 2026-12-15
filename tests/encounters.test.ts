@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { W } from '../src/sim/data';
 import { LEVELS, hazardZone } from '../src/sim/levels';
-import { Enemy, GameState, bossAttackBounds, bossPhase, bossVulnerable, createGame, loadLevel, step } from '../src/sim/sim';
+import { Enemy, GameState, bossAttackBounds, bossPhase, bossWindow, bossVulnerable, createGame, loadLevel, step } from '../src/sim/sim';
 
 function enterArena(level: number, arena: number) {
   const s = createGame(187);
@@ -92,4 +92,18 @@ describe('encuentros de campaña', () => {
       expect(nextAttack(s, boss).pattern).toBe(patterns[i]);
     }
   });
+});
+
+it('el indicador del jefe respeta los tiempos de aviso, ejecución y recuperación', () => {
+  const s = enterArena(0, LEVELS[0].arenas.length - 1);
+  const boss = s.enemies.find(e => e.id === s.bossId)!;
+  expect(bossWindow(boss).state).toBe('idle');
+  const a = nextAttack(s,boss);
+  expect(bossWindow(boss)).toEqual({state:'tell',remaining:1});
+  advance(s,a.tell);
+  expect(bossWindow(boss)).toEqual({state:'live',remaining:1});
+  advance(s,a.duration + 12);
+  expect(bossWindow(boss).state).toBe('recover');
+  expect(bossWindow(boss).remaining).toBeLessThan(1);
+  expect(bossWindow(boss).remaining).toBeGreaterThan(0);
 });

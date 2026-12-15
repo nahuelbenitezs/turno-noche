@@ -712,7 +712,7 @@ export class Renderer {
         break;
       case 'chain': this.floatText(e.x - s.camX, e.y - 35, '¡EFECTO DOMINÓ!', 0xffba65, 24); break;
       case 'checkpoint':
-        this.floatText(W / 2, 150, 'PAUSA DEL MATE · PUNTO DE CONTROL', 0x98efc4, 27);
+        this.floatText(W / 2, 150, 'PUNTO DE CONTROL · SALUD + GRANADA', 0x98efc4, 27);
         for (const p of s.players) if (p.joined && !p.out) this.fxSprite(FX.heal, p.x, screenY(p.y, p.z) - 30, 90, 25, { vy: -.5 });
         break;
       case 'pickblocked': this.floatText(W / 2, 420, 'ESE TURNO YA ESTÁ OCUPADO', 0xffbd72, 20); break;
@@ -764,10 +764,10 @@ export class Renderer {
       case 'boss':
         this.animated('blast', e.x, e.y - 32, 220, 27, 0xffbb78);
         this.sparks(e.x, e.y - 32, 12, 0xffbb78, 8);
-        this.floatText(W / 2, 170, e.s ?? '', 0xff8069, 37);
+
         this.shakeExtra = 16;
         break;
-      case 'bosswarn': this.floatText(W / 2, 220, '¡ATENCIÓN!', 0xffd23f, 50); break;
+      case 'bosswarn': this.ripple(s.camX + W - 150, 380, 0xff7552, 145); break;
       case 'bossphase': this.animated('blast', e.x, e.y, 230, 28, e.a === 3 ? 0xff7864 : 0xffd979); break;
       case 'warn': this.spawn(e.x, e.y, 0xff3030, { tex: this.glow, size: 1.6, life: 16, v: 0, add: true }); break;
       case 'text': this.floatText(e.x, e.y, e.s ?? '', 0xffe27a, 26); break;

@@ -120,3 +120,7 @@ Seis fondos de relato con GPT Image, organizados en dos columnas y tres filas. B
 ## Especiales
 
 Cuatro franjas horizontales de GPT Image a partir de la hoja de referencia de los protagonistas. Primer plano de acción a la izquierda y líneas de velocidad con el color del personaje a la derecha para superponer el nombre de la habilidad.
+
+## Alertas de misión
+
+GPT Image tomó los cinco jefes del juego como referencia para una hoja de seis primeros planos en cuadrícula de tres por dos. El último espacio muestra un emblema de fin de partida.

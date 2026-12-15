@@ -33,6 +33,16 @@ export function bossAttackBounds(attack: BossAttack) {
 
 export const bossPhase = (enemy: Enemy) => enemy.hp <= enemy.maxHp * .3 ? 3 : enemy.hp <= enemy.maxHp * .65 ? 2 : 1;
 export const bossVulnerable = (enemy: Enemy) => enemy.st === 0 && enemy.n > 0;
+const recoveryTicks = [65, 54, 45];
+export function bossWindow(enemy: Enemy) {
+  const a = enemy.attack;
+  if (!a) {
+    if (!bossVulnerable(enemy)) return { state: 'idle', remaining: 0 };
+    return { state: 'recover', remaining: Math.max(0,1-enemy.t/recoveryTicks[bossPhase(enemy)-1]) };
+  }
+  if (a.elapsed < a.tell) return { state: 'tell', remaining: 1-a.elapsed/a.tell };
+  return { state: 'live', remaining: Math.max(0,1-(a.elapsed-a.tell)/a.duration) };
+}
 export interface Bullet { id: number; z: number; x: number; y: number; vx: number; vy: number; dmg: number; life: number; kind: string; side: 0 | 1; owner: number; pierce: boolean; grav: number; r: number; hits: number[] }
 export interface Prop extends Body { kind: 'crate' | 'barrel' | 'prisoner' | 'vehicle'; hp: number; drop?: WeaponId | 'food'; freed: number }
 export type Pickup = Body & ({ drop: WeaponId | 'food'; life: number } | { drop: 'record'; life: number; record: number });
@@ -310,7 +320,7 @@ function runArena(s: GameState, lv: Level) {
       p.grenades = Math.min(3, p.grenades + 1);
     }
     emit(s, 'checkpoint', W / 2, 180, 0, '¡Pausa del mate! Punto de control');
-    emit(s, 'text', W / 2, 180, 0, '¡Pausa del mate! Salud + granada');
+
   }
 }
 
@@ -893,7 +903,7 @@ function stepBoss(s: GameState, e: Enemy, target: Player, lv: Level) {
   const attack = e.attack;
   if (!attack) {
     recoverBoss(s, e, target, type);
-    const recovery = [65, 54, 45][phase - 1];
+    const recovery = recoveryTicks[phase - 1];
     if (e.t >= recovery) startBossAttack(s, e, target, type, phase);
     return;
   }

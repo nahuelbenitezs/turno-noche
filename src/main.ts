@@ -1,3 +1,4 @@
+import { CutIn } from './cut-in';
 import './style.css';
 import { Audio2 } from './audio';
 import { Inputs, gamepadBits, setupTouch } from './input';
@@ -7,7 +8,7 @@ import { botInput } from './sim/bot';
 import { BTN, CHARS, ENEMIES, H, W, WEAPONS, pickBits } from './sim/data';
 import { LEVELS } from './sim/levels';
 import { MISSION_RECORDS } from './sim/records';
-import { Ev, GameState, bossPhase, bossVulnerable, countRecords, createGame, missionResult, step } from './sim/sim';
+import { Ev, GameState, bossPhase, bossWindow, bossVulnerable, countRecords, createGame, missionResult, step } from './sim/sim';
 import { MenuView, screenHtml } from './ui';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -47,40 +48,14 @@ function fit() {
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); fit();
 let toastTimer = 0;
 function toast(message: string) { const el = $('#toast'); el.textContent = message; el.classList.add('visible'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => el.classList.remove('visible'), 2600); }
-// Los especiales simultáneos comparten una sola franja, fuera del área de combate.
-const cutIn = document.createElement('aside');
-cutIn.className = 'cut-in';
-cutIn.style.backgroundImage = 'url(' + import.meta.env.BASE_URL + 'arte/especiales.webp)';
-cutIn.hidden = true;
-cutIn.setAttribute('aria-hidden', 'true');
-stage.append(cutIn);
-let entrance: Animation | undefined;
-function showSpecial(char: number) {
-  const ch = CHARS[char];
-  if (!ch) return;
-  entrance?.cancel();
-  cutIn.hidden = false;
-  cutIn.style.backgroundPositionY = (char * 100/3) + '%';
-  cutIn.style.setProperty('--accent', '#' + ch.color.toString(16).padStart(6,'0'));
-  const name = document.createElement('small');
-  name.textContent = ch.name;
-  const move = document.createElement('b');
-  move.textContent = ch.special;
-  cutIn.replaceChildren(name,move);
-  const shift = r.reducedMotion ? 0 : 80;
-  entrance = cutIn.animate([
-    { transform: 'translateX(-'+shift+'px)', opacity: 0, easing: 'cubic-bezier(.23,1,.32,1)' },
-    { transform: 'translateX(0)', opacity: 1, offset: .16 },
-    { transform: 'translateX(0)', opacity: 1, offset: .79 },
-    { transform: 'translateX('+shift+'px)', opacity: 0 },
-  ], {duration: 940, fill: 'both'});
-  entrance.onfinish = () => { cutIn.hidden = true; };
-}
-
+const cutIn = new CutIn(stage);
 function handle(e: Ev) {
-  if (e.k === 'special') showSpecial(e.a ?? 0);
-  if (e.k === 'phase') cutIn.hidden = true;
-  if (e.k === 'boss') audio.boss = true;
+  if (e.k === 'special') cutIn.special(e.a ?? 0, r.reducedMotion);
+  if (e.k === 'phase') cutIn.hide();
+  if (e.k === 'boss') {
+    audio.boss = true;
+    cutIn.boss(s.levelIdx, e.s ?? 'Jefe de misión', r.reducedMotion);
+  }
   if (e.k === 'levelstart') { audio.boss = false; audio.level = s.levelIdx; audio.playing = true; }
   r.fx(e, s); audio.play(e, s.camX + W / 2);
   if (e.k === 'phase' && ['ending', 'select', 'gameover', 'clear'].includes(e.s ?? '')) { audio.playing = false; saveBest(); saveMedal(); }
@@ -122,7 +97,7 @@ const FOE: Record<string, string> = { grunt: 'Cadete', rusher: 'Mordedor', flyer
 let hudBuilt = false;
 function buildHud() {
   hudBuilt = true;
-  hud.innerHTML = `<div class="team-hud">${[0, 1, 2, 3].map(i => `<div class="ph" id="ph${i}" style="--p:${P_COL[i]}" hidden><img class="hud-face" alt=""><div class="ph-data"><div class="n"><span class="nm"></span><span class="st"></span></div><div class="bar"><i class="hp"></i></div><div class="bar mt"><i class="meter"></i></div><div class="w"></div></div></div>`).join('')}</div><div class="mission-hud"><span id="mission-name"></span><span id="mission-objective"></span><div class="progress"><i id="mission-progress"></i></div><span id="mission-records"></span></div><div id="center"><small>PUNTAJE</small><b id="score"></b><span id="lives"></span></div><div id="frenzy"><span id="frenzy-label">FRENESÍ DEL EQUIPO</span><div class="bar"><i id="frenzy-fill"></i></div></div><div id="hits"><b id="combo"></b><span id="multiplier"></span><div class="combo-life"><i id="combo-life"></i></div></div><div id="foe" hidden><span id="fn"></span><div class="bar"><i id="fh"></i></div></div><div id="bossbar" hidden><div><span id="boss-attack"></span><b id="bn"></b><span id="boss-phase"></span></div><div class="bar"><i id="bh"></i></div></div>`;
+  hud.innerHTML = `<div class="team-hud">${[0, 1, 2, 3].map(i => `<div class="ph" id="ph${i}" style="--p:${P_COL[i]}" hidden><img class="hud-face" alt=""><div class="ph-data"><div class="n"><span class="nm"></span><span class="st"></span></div><div class="bar"><i class="hp"></i></div><div class="bar mt"><i class="meter"></i></div><div class="w"></div></div></div>`).join('')}</div><div class="mission-hud"><span id="mission-name"></span><span id="mission-objective"></span><div class="progress"><i id="mission-progress"></i></div><span id="mission-records"></span></div><div id="center"><small>PUNTAJE</small><b id="score"></b><span id="lives"></span></div><div id="frenzy"><span id="frenzy-label">FRENESÍ DEL EQUIPO</span><div class="bar"><i id="frenzy-fill"></i></div></div><div id="hits"><b id="combo"></b><span id="multiplier"></span><div class="combo-life"><i id="combo-life"></i></div></div><div id="foe" hidden><span id="fn"></span><div class="bar"><i id="fh"></i></div></div><div id="bossbar" hidden><div><span id="boss-attack"></span><b id="bn"></b><span id="boss-phase"></span></div><div class="bar"><i id="bh"></i></div><div id="boss-clock"></div></div>`;
 }
 let hudState: GameState | undefined, hudTick = -1;
 function updateHud() {
@@ -159,6 +134,9 @@ function updateHud() {
   const b = s.enemies.find(e => e.id === s.bossId), bossBar = $('#bossbar'); bossBar.hidden = !b;
   if (b) {
     bossBar.classList.toggle('boss-vulnerable', bossVulnerable(b));
+    const window = bossWindow(b);
+    bossBar.dataset.state = window.state;
+    $('#boss-clock').style.transform = 'scaleX(' + window.remaining + ')';
     $('#bn').textContent = ENEMIES[b.type].name ?? '';
     $('#bh').style.width = `${Math.max(0, b.hp / b.maxHp * 100)}%`;
     $('#boss-phase').textContent = `FASE ${bossPhase(b)} / 3`;
@@ -228,7 +206,7 @@ function action(a: string) {
     case 'quality': r.lowFx = !r.lowFx; try { localStorage.setItem('tn-lowfx', r.lowFx ? '1' : '0'); } catch { /* opcional */ } break;
     case 'fullscreen': void fullscreen(); break;
     case 'invite': { const url = new URL(location.pathname, location.origin); url.searchParams.set('room', roomCode); if (navigator.clipboard) void navigator.clipboard.writeText(url.href).then(() => toast('Invitación copiada. Pasásela al equipo.'), () => toast(`Código de sala: ${roomCode}`)); else toast(`Código de sala: ${roomCode}`); break; }
-    case 'reload': saveBest(); cleanupNet(); inp.reset(); inp.assign.clear(); inp.claimPrimary = false; clickBits = 0; s = createGame(); mode = 'menu'; paused = false; menuView = 'main'; errorMsg = ''; hud.hidden = touch.hidden = true; audio.playing = false; r.smooth = 1; break;
+    case 'reload': cutIn.hide(); saveBest(); cleanupNet(); inp.reset(); inp.assign.clear(); inp.claimPrimary = false; clickBits = 0; s = createGame(); mode = 'menu'; paused = false; menuView = 'main'; errorMsg = ''; hud.hidden = touch.hidden = true; audio.playing = false; r.smooth = 1; break;
   }
 }
 const PAD_START = 1 << 12;
