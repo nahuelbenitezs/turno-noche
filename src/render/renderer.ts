@@ -723,13 +723,35 @@ export class Renderer {
       case 'pickup': case 'rescue': for (let i = 0; i < 8; i++) this.spawn(e.x, e.y, 0xffe27a, { tex: this.glow, size: .35, life: 24, v: 3.2, vy: -1.5, add: true }); break;
       case 'special': {
         const char = e.a ?? 0, color = CHARS[char].color;
-        const p = nearestPlayer();
+        const p = s.players.find(player => player.joined && player.char === char);
         if (p) this.rig(p).special = 24;
         this.flash.tint = color; this.flash.alpha = .14; this.zoomPunch = .03;
         this.animated('blast', e.x, e.y - 32, 200, 23, color);
         if (char === 2) this.fxSprite(FX.heal, e.x, e.y - 56, 118, 33, { vy: -.7 });
         if (char === 3) this.animated('blast', e.x, e.y - 45, 290, 23, color, 1, 8);
-        this.floatText(W / 2, 145, (e.s ?? '').toUpperCase(), color, 38);
+        if (!this.reducedMotion && !this.lowFx) {
+          if (char === 0) {
+            const dir = p?.face ?? 1;
+            for (let i=0; i<8; i++) {
+              const streak = this.spawn(e.x-dir*36, e.y-6-i*8, i%2 ? color : 0xffde68,
+                {tex:this.animation.spark, v:0, vx:-dir*8, life:16, noRot:true, add:true, delay:i%4});
+              if (streak) streak.s.scale.set(3.5,.5);
+            }
+          } else if (char === 1) {
+            for (const dir of [-1,1]) for (let i=1; i<=7; i++) {
+              this.spawn(e.x+dir*i*26,e.y-12,0xffe6b0,
+                {tex:this.animation.smoke, size:1.35, life:24, vx:dir*2, vy:-3, delay:2*i});
+            }
+          } else if (char === 2) {
+            for (const ally of s.players) if (ally.joined && !ally.out) {
+              this.ripple(ally.x, screenY(ally.y,ally.z)-38, color, 63, 4);
+            }
+          } else if (char === 3) {
+            for (const foe of s.enemies) if (foe.stun > 0) {
+              this.sparks(foe.x, screenY(foe.y,foe.z)-foe.h*.65,5,0x94ddff,5,undefined,5);
+            }
+          }
+        }
         break;
       }
       case 'bossdie':

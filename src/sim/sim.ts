@@ -502,7 +502,8 @@ function doSpecial(s: GameState, p: Player) {
     for (const d of [-1, 1]) s.bullets.push({ z: shotZ, id: s.nextId++, x: p.x, y: p.y - 18, vx: d * 9, vy: 0, dmg: 35, life: 60, kind: 'wave', side: 0, owner: p.slot, pierce: true, grav: 0, r: 24, hits: [] });
   }
   if (c.id === 'mirta') {
-    for (const o of active(s)) if (!o.out) { if (o.down) { o.down = false; o.iframes = 120; o.revive = 0; o.hp = 0; } o.hp = Math.min(o.maxHp, o.hp + o.maxHp * .6); emit(s, 'revive', o.x, o.y - 30); }
+    for (const o of active(s)) if (!o.out) { if (o.down) { o.down = false; o.iframes = 120; o.revive = 0; o.hp = 0; } o.hp = Math.min(o.maxHp, o.hp + o.maxHp * .6); shotZ = o.z; emit(s, 'revive', o.x, o.y - 30); }
+    shotZ = p.z;
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; s.bullets.push({ z: shotZ, id: s.nextId++, x: p.x, y: p.y - 30, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, dmg: 18, life: 90, kind: 'jeringa', side: 0, owner: p.slot, pierce: false, grav: 0, r: 6, hits: [] }); }
   }
   if (c.id === 'beto') {

@@ -78,6 +78,7 @@ const wrap = (x: number, width: number) => x - Math.floor(x/width)*width;
 export class NightLighting {
   readonly rear = new Container();
   readonly front = new Container();
+  private viewport = new Rectangle(-20,-20,W+40,H+40);
   private grade = new ColorMatrixFilter();
   private mist = fogTexture();
   private clouds = layer(this.rear,this.mist,5);
@@ -112,10 +113,13 @@ export class NightLighting {
         -.01,-.01,b,0,.009,
         0,0,0,1,0,
       ];
-      background.filterArea = new Rectangle(-20,-20,W+40,H+40);
+      background.filterArea = this.viewport;
       background.filters = low ? null : [this.grade];
       this.front.visible = !low;
     }
+    // Pixi aplica worldTransform a filterArea. Compensar el desplazamiento
+    // para que la máscara cubra la vista también al final del recorrido.
+    this.viewport.x = cam - 20;
     this.rear.x = cam;
     this.front.x = cam;
     for (let i=0;i<this.beams.length;i++) {

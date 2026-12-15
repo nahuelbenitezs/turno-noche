@@ -47,7 +47,39 @@ function fit() {
 addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); fit();
 let toastTimer = 0;
 function toast(message: string) { const el = $('#toast'); el.textContent = message; el.classList.add('visible'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => el.classList.remove('visible'), 2600); }
+// Los especiales simultáneos comparten una sola franja, fuera del área de combate.
+const cutIn = document.createElement('aside');
+cutIn.className = 'cut-in';
+cutIn.style.backgroundImage = 'url(' + import.meta.env.BASE_URL + 'arte/especiales.webp)';
+cutIn.hidden = true;
+cutIn.setAttribute('aria-hidden', 'true');
+stage.append(cutIn);
+let entrance: Animation | undefined;
+function showSpecial(char: number) {
+  const ch = CHARS[char];
+  if (!ch) return;
+  entrance?.cancel();
+  cutIn.hidden = false;
+  cutIn.style.backgroundPositionY = (char * 100/3) + '%';
+  cutIn.style.setProperty('--accent', '#' + ch.color.toString(16).padStart(6,'0'));
+  const name = document.createElement('small');
+  name.textContent = ch.name;
+  const move = document.createElement('b');
+  move.textContent = ch.special;
+  cutIn.replaceChildren(name,move);
+  const shift = r.reducedMotion ? 0 : 80;
+  entrance = cutIn.animate([
+    { transform: 'translateX(-'+shift+'px)', opacity: 0, easing: 'cubic-bezier(.23,1,.32,1)' },
+    { transform: 'translateX(0)', opacity: 1, offset: .16 },
+    { transform: 'translateX(0)', opacity: 1, offset: .79 },
+    { transform: 'translateX('+shift+'px)', opacity: 0 },
+  ], {duration: 940, fill: 'both'});
+  entrance.onfinish = () => { cutIn.hidden = true; };
+}
+
 function handle(e: Ev) {
+  if (e.k === 'special') showSpecial(e.a ?? 0);
+  if (e.k === 'phase') cutIn.hidden = true;
   if (e.k === 'boss') audio.boss = true;
   if (e.k === 'levelstart') { audio.boss = false; audio.level = s.levelIdx; audio.playing = true; }
   r.fx(e, s); audio.play(e, s.camX + W / 2);

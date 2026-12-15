@@ -26,6 +26,7 @@ export class Audio2 {
   private master: GainNode | null = null;
   private music: GainNode | null = null;
   private effects: GainNode | null = null;
+  private ambience?: { source: AudioBufferSourceNode; gain: GainNode; level: number };
   private noiseBuffer: AudioBuffer | null = null;
   private last: Record<string, number> = {};
   private voices = 0;
@@ -190,9 +191,41 @@ export class Audio2 {
     gain.setTargetAtTime(MUSIC_GAIN, now + .16, .27);
   }
 
+  // Una fuente en bucle por entorno. El canal se desvanece al pausar o salir.
+  private ambienceFor(level: number) {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    if (this.ambience?.level === level) return;
+    if (this.ambience) {
+      const {source, gain} = this.ambience;
+      gain.gain.setTargetAtTime(0,now,.06);
+      source.stop(now+.4);
+      this.ambience = undefined;
+    }
+    if (level < 0 || !this.noiseBuffer || !this.master) return;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    source.buffer = this.noiseBuffer;
+    source.loop = true;
+    source.playbackRate.value = [1,.87,.68,.56,.42][level];
+    filter.type = 'bandpass';
+    filter.frequency.value = [2850,1650,310,640,140][level];
+    filter.Q.value = level < 3 ? .65 : 3;
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime([.032,.052,.081,.039,.077][level],now,.55);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+    source.start(now);
+    this.ambience = {source, gain, level};
+  }
+
   private schedule() {
     const ctx = this.ctx, music = this.music;
-    if (!ctx || !music || !this.playing || this.muted || this.isPaused || ctx.state !== 'running') return;
+    if (!ctx || !music) return;
+    const audible = this.playing && !this.muted && !this.isPaused && ctx.state === 'running';
+    this.ambienceFor(audible ? this.level : -1);
+    if (!audible) return;
     const track = TRACKS[this.level] ?? TRACKS[0];
     const frenzy = ctx.currentTime < this.frenzyUntil;
     const bpm = track.bpm + (frenzy ? 24 : this.boss ? 10 : 0);
@@ -205,6 +238,11 @@ export class Audio2 {
       const time = this.nextT + (i % 2 ? track.swing * beat : 0);
       const { tone, noise } = this.sound(music, time);
 
+      if (this.level === 2 && (beatInBar === 0 || beatInBar === 8)) {
+        // Las ruedas pasan por una junta del riel.
+        noise(.12, .075, 850);
+        noise(.09, .052, 1030, .092);
+      }
       if (track.kicks.some(kick => kick === beatInBar) || (this.boss && beatInBar === 10)) {
         tone(105, .16, 'sine', .25, .38);
       }

@@ -141,3 +141,16 @@ describe('monstruos del turno', () => {
     expect(s.bullets[1].vx).toBeCloseTo(Math.cos(angle)*4.3);
   });
 });
+
+it('la curación de Mirta sigue el carril de cada compañero sin desviar las jeringas', () => {
+  const s = start(true);
+  const [mirta, ally] = s.players;
+  mirta.char = 2; mirta.meter = 100; mirta.z = 20;
+  ally.z = 105; ally.x = 410;
+  step(s, [BTN.X, 0, null, null]);
+  const heal = s.events.find(e => e.k === 'revive' && e.x === 410);
+  expect(heal?.y).toBe(460 - 30 + 105 - 80);
+  const shots = s.bullets.filter(b => b.kind === 'jeringa');
+  expect(shots).toHaveLength(12);
+  expect(shots.every(b => b.z === mirta.z)).toBe(true);
+});

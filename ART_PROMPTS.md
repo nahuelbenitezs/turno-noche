@@ -116,3 +116,7 @@ GPT Image, dos hojas transparentes 3 × 2 para el combate. Bestias presenta un b
 ## Cinemáticas y retratos
 
 Seis fondos de relato con GPT Image, organizados en dos columnas y tres filas. Barrio y abducción del sol, grúa en el puerto, tren elevado, antena en tormenta, nave con el sol cautivo y amanecer en la rambla. El lado izquierdo queda oscuro para la lectura. Los seis retratos se generaron tomando como referencia los primeros cuadros de los cuatro protagonistas y de la Gerenta. Un televisor con el sol representa a la narración.
+
+## Especiales
+
+Cuatro franjas horizontales de GPT Image a partir de la hoja de referencia de los protagonistas. Primer plano de acción a la izquierda y líneas de velocidad con el color del personaje a la derecha para superponer el nombre de la habilidad.
