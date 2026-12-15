@@ -146,3 +146,27 @@ export function drawTrainWindows(g: Graphics, left: number, scale: number, t: nu
     }
   }
 }
+
+// Bipirámide de seis lados. Se gira alrededor de Y y se inclina sobre X.
+// Proyección ortográfica, con iluminación difusa y brillo en las caras visibles.
+export function drawCrystal(g: Graphics, x: number, y: number, angle: number, base: number) {
+  const tilt = .28, ct = Math.cos(tilt), st = Math.sin(tilt);
+  const step = Math.PI / 3;
+  for (let i = 0; i < 6; i++) {
+    const a = angle + step*i, b = a+step, mid = a+step/2;
+    const px = 9*Math.cos(a), py = -9*Math.sin(a)*st;
+    const qx = 9*Math.cos(b), qy = -9*Math.sin(b)*st;
+    for (const side of [-1,1]) {
+      const nx = Math.cos(mid)*.86, ny = side*.51*ct-Math.sin(mid)*.86*st;
+      const nz = Math.sin(mid)*.86*ct+side*.51*st;
+      if (nz <= 0) continue;
+      const diffuse = Math.max(0, -.45*nx-.65*ny+.61*nz);
+      const gloss = Math.pow(Math.max(0, -.24*nx-.37*ny+.896*nz), 12);
+      const channel = (shift: number) => Math.min(255,
+        Math.round(((base >> shift)&255)*(.42+diffuse*.8)+gloss*180));
+      const color = (channel(16)<<16)|(channel(8)<<8)|channel(0);
+      g.poly([x+px,y+py,x+qx,y+qy,x,y+side*13*ct])
+        .fill(color).stroke({width:.8,color:0xffeeff,alpha:.52});
+    }
+  }
+}

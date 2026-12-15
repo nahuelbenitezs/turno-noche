@@ -4,7 +4,8 @@ import { CHARS, EnemyType, H, W, isBoss } from '../sim/data';
 import { LEVELS, hazardZone } from '../sim/levels';
 import { Bullet, Enemy, Ev, GameState, Player, bossAttackBounds, bossVulnerable } from '../sim/sim';
 import { BOSS_SHEET, Frame, HEROES, Sheet, bake, actionArt, beamTex, chunkTex, glowTex, loadArt, vignetteTex } from './art';
-import { THEME_LIGHT, buildScenery, drawTrainWindows, stageMotifs } from './scene';
+import { NightLighting } from './lighting';
+import { THEME_LIGHT, buildScenery, drawCrystal, drawTrainWindows, stageMotifs } from './scene';
 
 const screenY = (y: number, z: number) => y - 80 + z;
 const FLOOR_SRC = 572 / 941; // Altura del piso dentro de las imágenes de fondo
@@ -34,6 +35,7 @@ export class Renderer {
   private windows = new Graphics();
   private animation!: ReturnType<typeof actionArt>;
   private motifs: Texture[] = [];
+  private lighting!: NightLighting;
   private lights: Sprite[] = [];
   private drawAt = 0;
   private dt = 1;
@@ -61,7 +63,9 @@ export class Renderer {
     this.glow = glowTex(); this.chunk = chunkTex(); this.beam = beamTex();
     this.animation = actionArt(); this.motifs = stageMotifs();
     this.actC.sortableChildren = true;
-    this.world.addChild(this.levelC, this.hazards, this.shadows, this.actC, this.fxC, this.addC, this.markers);
+    this.lighting = new NightLighting(this.glow);
+    this.world.addChild(this.levelC, this.lighting.rear, this.hazards, this.shadows,
+      this.actC, this.lighting.front, this.fxC, this.addC, this.markers);
     const vig = new Sprite(vignetteTex()); vig.width = W; vig.height = H;
     this.flash = new Graphics().rect(0, 0, W, H).fill(0xffffff); this.flash.alpha = 0;
     this.root.addChild(this.world, this.atmosphere, vig, this.flash, this.textC);
@@ -157,7 +161,7 @@ export class Renderer {
     r.body.rotation = this.reducedMotion || p.down || p.vehicle ? 0 : p.dive ? p.face * .2 : Math.min(1, Math.abs(p.vx) / 10) * p.face * .09;
     r.veh.visible = !!p.vehicle; if (p.vehicle) { r.veh.scale.x = Math.abs(r.veh.scale.x) * p.face; r.body.y = -26; } else r.body.y = 0;
     r.c.alpha = p.iframes > 0 && p.iframes % 8 < 4 && !p.specialT ? .55 : 1;
-    r.body.tint = p.flash > 8 ? 0xff9090 : 0xffffff;
+    r.body.tint = p.flash > 8 ? 0xff9090 : this.lighting.shade(p.x);
   }
   private setFrame(sp: Sprite, f: Frame) { if (sp.texture !== f.tex) sp.texture = f.tex; sp.anchor.set(.5, f.ay); }
   private objFrame(key: keyof typeof OBJ) { return this.sheets.objetos[OBJ[key]]!; }
@@ -207,11 +211,14 @@ export class Renderer {
     const t = this.reducedMotion ? 0 : this.t;
     // Un único Graphics para lluvia, viento y partículas ambientales; sin sprites por gota.
     if (theme < 2) {
-      const count = this.lowFx ? 16 : 42;
+      const count = this.lowFx ? 20 : theme === 1 ? 132 : 94;
       for (let i = 0; i < count; i++) {
-        const x = ((i * 137.7 - t * 1.7 - this.camShown * .18) % (W + 30) + W + 30) % (W + 30);
-        const y = (i * 79.3 + t * 7.3) % (H + 30) - 20;
-        g.moveTo(x, y).lineTo(x - 4, y + 13).stroke({ color: 0xadc7f5, width: .8, alpha: .18 });
+        const depth = i%4 === 0 ? 1.55 : i%4 === 1 ? 1 : .62;
+        const wind = theme === 1 ? 3.4 : 1.7;
+        const x = ((i * 137.7 + (i*i*31 % 313) - t * wind * depth - this.camShown * .48 * depth) % (W + 30) + W + 30) % (W + 30);
+        const y = (i * 79.3 + (i*i*17 % 197) + t * 7.3 * depth) % (H + 30) - 20;
+        g.moveTo(x, y).lineTo(x - wind*2*depth, y + 14*depth)
+          .stroke({ color: 0xc3eaff, width: .8*depth, alpha: .21*depth });
       }
       if (!this.lowFx) for (let i = 0; i < 9; i++) {
         const x = ((i * 191 - this.camShown * .85) % W + W) % W;
@@ -327,7 +334,8 @@ export class Renderer {
       if (k.drop === 'record') {
         g.ellipse(k.x, y, 33, 11).fill({ color, alpha: .13 }).stroke({ color, width: 1.5, alpha: .8 });
         const top = y - 67 + (this.reducedMotion ? 0 : Math.sin(this.t * .1) * 3);
-        g.poly([k.x, top - 6, k.x + 6, top, k.x, top + 6, k.x - 6, top]).stroke({ color, width: 2 });
+        if (this.lowFx) g.poly([k.x, top - 6, k.x + 6, top, k.x, top + 6, k.x - 6, top]).stroke({ color, width: 2 });
+        else drawCrystal(g, k.x, top, this.reducedMotion ? .7 : this.t*.035, color);
       }
     }
     for (const b of s.bullets) if (b.kind === 'granada' && b.grav > 0 && visible(b.x)) {
@@ -436,6 +444,8 @@ export class Renderer {
     const sx = (Math.sin(this.t * 1.9) + Math.sin(this.t * 3.1)) * mag * .2, sy = (Math.cos(this.t * 2.3) + Math.sin(this.t * 2.9)) * mag * .2;
     const smooth = 1 - (1 - this.smooth) ** this.dt;
     this.camShown += (s.camX - this.camShown) * (Math.abs(s.camX - this.camShown) > 300 ? 1 : smooth);
+    this.lighting.update(this.levelC, LEVELS[lvIdx].theme, this.camShown,
+      this.reducedMotion ? 0 : this.t, this.lowFx);
     this.world.x = -this.camShown; this.root.position.set(sx, sy);
     this.zoomPunch *= .85 ** this.dt; const z = 1 + (this.reducedMotion ? 0 : Math.min(.035, this.zoomPunch)); this.root.scale.set(z); this.root.pivot.set(W / 2 * (z - 1) / z, H / 2 * (z - 1) / z);
     this.flash.alpha *= .78 ** this.dt;
@@ -452,6 +462,11 @@ export class Renderer {
     }
 
     for (const p of s.players) this.syncPlayer(s, p);
+    for (const p of s.players) {
+      const rig = this.rigs.get(p.id);
+      this.lighting.reflect(p.slot, rig?.body, rig?.c.x ?? p.x, 380 + p.z,
+        p.joined && !p.out && p.ground && !p.vehicle);
+    }
     const sh = this.shadows.clear();
     const blob = (x: number, zz: number, w: number, c = 0, a = .5) => sh.ellipse(x, 380 + zz, w, Math.max(4, w * .24)).fill({ color: c, alpha: a });
     for (const p of s.players) if (p.joined && !p.out) {
@@ -470,7 +485,7 @@ export class Renderer {
       o.scale.set(base * (pop - breath / 2) * (e.face < 0 ? -1 : 1), base * (pop + breath));
       o.rotation = this.reducedMotion ? 0 : e.flash > 3 ? -e.face * .045 : !e.ground && !isBoss(e.type) ? e.vx * .019 : 0;
       o.tint = e.flash > 3 ? 0xffb0b0 : e.stun > 0 || isBoss(e.type) && bossVulnerable(e) ? 0xc0ddff :
-        e.type === 'exploder' && e.st > 0 ? 0xffa391 : 0xffffff;
+        e.type === 'exploder' && e.st > 0 ? 0xffa391 : this.lighting.shade(e.x);
     }
     for (const o of s.props) {
       seen.add(o.id); blob(o.x, o.z, o.w * .55);
