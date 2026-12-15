@@ -27,7 +27,7 @@ interface ParticleOptions {
 interface Rig { c: Container; body: Sprite; veh: Sprite; tag: Text; char: number; k: number; gait: number; z: number; grounded: boolean; landing: number; special: number }
 
 export class Renderer {
-  app = new Application(); sheets: Record<string, Sheet> = {}; bgs: Texture[] = []; ring!: Texture; glow!: Texture; chunk!: Texture; beam!: Texture;
+  app = new Application(); sheets: Record<string, Sheet> = {}; bgs: Texture[] = []; fire!: Texture[]; ring!: Texture; glow!: Texture; chunk!: Texture; beam!: Texture;
   root = new Container(); world = new Container(); levelC = new Container(); shadows = new Graphics(); actC = new Container(); fxC = new Container(); addC = new Container(); textC = new Container();
   markers = new Graphics(); hazards = new Graphics(); atmosphere = new Graphics();
   private backdrop?: TilingSprite;
@@ -49,7 +49,7 @@ export class Renderer {
   async init(host: HTMLElement) {
     await this.app.init({ width: W, height: H, background: 0x05030f, antialias: false, resolution: Math.min(window.devicePixelRatio || 1, this.mobile ? 1.5 : 2), autoDensity: true, powerPreference: 'high-performance' });
     host.prepend(this.app.canvas);
-    const art = await loadArt(); this.sheets = art.sheets; this.bgs = art.bgs;
+    const art = await loadArt(); this.sheets = art.sheets; this.bgs = art.bgs; this.fire = art.fire;
     this.ring = bake(128, 128, c => {
       c.strokeStyle = 'white'; c.lineWidth = 3;
       c.beginPath(); c.arc(64, 64, 60, 0, Math.PI * 2); c.stroke();
@@ -574,7 +574,10 @@ export class Renderer {
   private boom(x: number, y: number, r: number, delay = 0) {
     this.ripple(x, y, 0xffb765, r, delay);
     const color = 0xffad5f;
-    this.animated('blast', x, y, r * 2, 24, color, 1, delay);
+    const fire = this.spawn(x, y, 0xffffff, {
+      tex: this.fire[0], size: r / 86, life: 26, v: 0, noRot: true, delay,
+    });
+    if (fire) fire.frames = this.fire;
     this.spawn(x, y, color, { tex: this.glow, size: r / 44, life: 11, v: 0, add: true, delay });
     if (!this.reducedMotion) {
       this.sparks(x, y, 11, 0xffcc83, 9, undefined, delay);

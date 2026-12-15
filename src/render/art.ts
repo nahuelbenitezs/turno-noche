@@ -16,8 +16,19 @@ export async function loadArt() {
     sheets[name] = atlas[name].map((f: any) => f && { tex: new Texture({ source: base.source, frame: new Rectangle(f.x, f.y, f.w, f.h) }), ay: f.bottom / f.h, ax: f.cx / f.w, bw: f.bw, bh: f.bh });
   }));
   const bgs: Texture[] = await Promise.all(BG.map(n => Assets.load(BASE + n + '.webp')));
-  sheets.enemigos.push(...creatureFrames(false), ...creatureFrames(true));
-  return { sheets, bgs };
+  const [beasts, fire] = await Promise.all(['bestias', 'detonacion'].map(async name => {
+    const atlas: Texture = await Assets.load(BASE + name + '.webp');
+    return Array.from({ length: 6 }, (_, i) => new Texture({
+      source: atlas.source, frame: new Rectangle(i % 3 * 192, Math.floor(i / 3) * 192, 192, 192),
+    }));
+  }));
+  // Reposo, paso, anticipación, ataque, impacto y caída. El anclaje sigue
+  // las patas o el cuerpo del cíclope, sin contar la extensión de las alas.
+  const feet = [159, 159, 147, 143, 138, 138];
+  for (const i of [0, 2, 1, 2, 1, 1, 3, 4, 5, 5, 4, 4]) {
+    sheets.enemigos.push({tex: beasts[i], ax: .5, ay: feet[i]/192, bw: 160, bh: i < 3 ? 122 : 108});
+  }
+  return { sheets, bgs, fire };
 }
 export function bake(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const cv = document.createElement('canvas');
@@ -89,71 +100,4 @@ export function actionArt() {
     }
   });
   return { slash, impact, blast, spark, smoke };
-}
-// Se hornean una vez al cargar, con las mismas seis poses que el atlas.
-function creatureFrames(eye: boolean): Frame[] {
-  return Array.from({ length: 6 }, (_, pose) => {
-    const ready = pose === 2, strike = pose === 3;
-    const tex = bake(156, 148, c => {
-      const ink = '#110f2b', light = eye ? '#78fff4' : '#ffdc73';
-      c.lineJoin = 'round';
-      function shape(color: string, ...xy: number[]) {
-        c.beginPath();
-        for (let i = 0; i < xy.length; i += 2) c.lineTo(xy[i], xy[i+1]);
-        c.closePath(); paint(color);
-      }
-      function paint(color: string) {
-        c.lineWidth = 5; c.strokeStyle = ink; c.stroke();
-        c.save();
-        c.clip();
-        c.fillStyle = pose === 4 ? '#fff2cd' : color; c.fill();
-        if (color !== ink && pose !== 4) {
-          c.lineWidth = 10;
-          c.strokeStyle = '#160d3d77'; c.stroke();
-          c.translate(0, 3);
-          c.lineWidth = 4;
-          c.strokeStyle = '#fff5c477'; c.stroke();
-        }
-        c.restore();
-      }
-      function oval(x: number, y: number, r: number, h: number, color: string) {
-        c.beginPath(); c.ellipse(x,y,r,h,0,0,Math.PI*2); paint(color);
-      }
-      c.translate(78, 79);
-      if (pose === 5) c.rotate(-.8);
-      if (eye) {
-        for (const side of [-1, 1]) {
-          c.save(); c.scale(side,1);
-          c.rotate(ready ? -.65 : pose === 1 ? .27 : -.16);
-          shape('#6444ac',15,-15,59,-37,46,0,29,14,43,32,12,20);
-          shape(light,27,-9,52,-28,39,-5);
-          c.restore();
-        }
-        oval(0,0,33,34,'#492f83');
-        shape('#ac86f5',-29,-12,-13,-32,8,-33,24,-18,0,-9);
-        oval(4,2,27,ready ? 10 : 23,light);
-        oval(12,2,ready ? 5 : 12,strike ? 18 : 10,ink);
-        oval(17,-2,4,4,'white');
-        shape(light,-10,29,0,43,10,29);
-      } else {
-        const step = strike ? 17 : pose === 1 ? -8 : 6;
-        for (const x of [-26,20]) {
-          const foot = x + Math.sign(x)*step;
-          shape('#93405c',x-11,5,x+9,4,foot+4,31,foot+14,39,foot-8,39);
-        }
-        c.translate(ready ? -6 : 0, ready ? 12 : pose === 1 ? 4 : 0);
-        shape('#5a284d',-22,19,-58,-7,-40,-5,-52,-30,-12,-13,8,7);
-        oval(-9,0,32,22,'#b73b58');
-        for (const x of [-28,-12,4]) shape('#ff9053',x,-8,x-10,-33,x+14,-17);
-        shape('#f75148',5,-24,38,-20,55,0,32,5,51,strike ? 30 : 18,13,22,-1,6);
-        shape('#ffe8bb',28,1,38,17,44,0);
-        shape('#702949',7,6,24,14,18,21,6,17);
-        shape(light,5,-18,35,-10,20,-3);
-        oval(23,-10,2,3,ink);
-        oval(48,-2,3,2,ink);
-        shape('#ffbe60',6,-25,0,-41,30,-22);
-      }
-    });
-    return { tex, ax: .5, ay: 121 / 148, bw: 110, bh: 84 };
-  });
 }

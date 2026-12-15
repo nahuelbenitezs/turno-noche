@@ -108,3 +108,7 @@ Key art for the game, 16:9: the four night-shift workers charging forward throug
 - Si el fondo sale con cuadritos grises y blancos, pedí: `Real transparent PNG background, not a drawn checkerboard.`
 - Si un personaje cambia entre cuadros, pedí: `Redo it keeping exactly the same design, colors and proportions as the style sheet.`
 - Antes de publicar, confirmá que las condiciones de uso de tu cuenta permitan usar las imágenes en un proyecto público. Después anotamos el origen en `CREDITS.md`.
+
+## Bestias y detonación
+
+GPT Image, dos hojas transparentes 3 × 2 para el combate. Bestias presenta un bulldog alienígena escarlata con colmillos de marfil y púas doradas, y un cíclope violeta alado con iris turquesa. Ambos miran hacia la derecha. Detonación recorre seis etapas desde la chispa inicial hasta las brasas. Las hojas se exportan a WebP con celdas de 192 px.
